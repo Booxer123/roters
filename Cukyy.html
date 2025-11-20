@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosmic Defender</title>
+    <link rel="stylesheet" href="styleX.css">
+</head>
+<body>
+    <div id="gameContainer">
+        <!-- Start Screen -->
+        <div id="startScreen" class="screen">
+            <div class="title">COSMIC DEFENDER</div>
+            <div class="subtitle">Pertahankan Bumi dari Serangan Alien!</div>
+            <button id="startBtn" class="btn">MULAI PERJALANAN</button>
+            <div class="controls">
+                <p>← → : Bergerak</p>
+                <p>SPACE : Menembak</p>
+                <p>P : Pause</p>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen" class="screen hidden">
+            <canvas id="gameCanvas"></canvas>
+            <div id="ui">
+                <div class="stat">
+                    <span>SCORE: </span>
+                    <span id="score">0</span>
+                </div>
+                <div class="stat">
+                    <span>LEVEL: </span>
+                    <span id="level">1</span>
+                </div>
+                <div class="health-bar">
+                    <div class="health-fill" id="healthFill"></div>
+                </div>
+                <div class="weapon-info">
+                    Senjata: <span id="weaponLevel">BASIC</span>
+                </div>
+            </div>
+            <button id="pauseBtn" class="btn-small">⏸️</button>
+        </div>
+
+        <!-- Pause Screen -->
+        <div id="pauseScreen" class="screen hidden">
+            <div class="title">PAUSED</div>
+            <button id="resumeBtn" class="btn">LANJUTKAN</button>
+            <button id="restartBtn" class="btn">ULANGI</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen" class="screen hidden">
+            <div class="title">GAME OVER</div>
+            <div class="score-display">Skor Akhir: <span id="finalScore">0</span></div>
+            <button id="playAgainBtn" class="btn">MAIN LAGI</button>
+        </div>
+    </div>
+
+    <script src="scriptX.js"></script>
+</body>
+</html>

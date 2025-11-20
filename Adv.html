@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bikinkan Adventure</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            color: white;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 800px;
+            height: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+        
+        #gameCanvas {
+            background: linear-gradient(to bottom, #87CEEB, #1E90FF);
+            display: block;
+        }
+        
+        #uiContainer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+        
+        .uiPanel {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        #startScreen, #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 10;
+            text-align: center;
+        }
+        
+        #gameOverScreen {
+            display: none;
+        }
+        
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            background: linear-gradient(to right, #FF416C, #FF4B2B);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        h2 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            color: #FF416C;
+        }
+        
+        p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            max-width: 80%;
+            line-height: 1.6;
+        }
+        
+        .btn {
+            background: linear-gradient(to right, #FF416C, #FF4B2B);
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(255, 65, 108, 0.4);
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(255, 65, 108, 0.6);
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+        }
+        
+        #instructions {
+            margin-top: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 80%;
+        }
+        
+        #instructions h3 {
+            margin-bottom: 10px;
+            color: #FFD700;
+        }
+        
+        .powerUp {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .coin {
+            background: radial-gradient(circle at 30% 30%, #FFD700, #FFA500);
+            box-shadow: 0 0 10px #FFD700;
+        }
+        
+        .shield {
+            background: radial-gradient(circle at 30% 30%, #1E90FF, #0000CD);
+            box-shadow: 0 0 10px #1E90FF;
+        }
+        
+        .speed {
+            background: radial-gradient(circle at 30% 30%, #32CD32, #228B22);
+            box-shadow: 0 0 10px #32CD32;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+        
+        <div id="uiContainer">
+            <div class="uiPanel">
+                <div>Skor: <span id="score">0</span></div>
+                <div>Nyawa: <span id="lives">3</span></div>
+            </div>
+            <div class="uiPanel">
+                <div>Level: <span id="level">1</span></div>
+                <div>Waktu: <span id="timer">60</span>s</div>
+            </div>
+        </div>
+        
+        <div id="startScreen">
+            <h1>Bikinkan Adventure</h1>
+            <p>Kumpulkan koin sebanyak mungkin dan hindari rintangan!<br>Gunakan power-up untuk meningkatkan kemampuanmu.</p>
+            <button id="startBtn" class="btn">Mulai Permainan</button>
+            <div id="instructions">
+                <h3>Cara Bermain:</h3>
+                <p>Gunakan tombol Arah (← →) atau A dan D untuk bergerak<br>
+                Kumpulkan koin (kuning) untuk menambah skor<br>
+                Hindari rintangan berwarna merah<br>
+                Ambil power-up untuk kemampuan khusus</p>
+            </div>
+        </div>
+        
+        <div id="gameOverScreen">
+            <h2>Permainan Selesai!</h2>
+            <p>Skor Akhir: <span id="finalScore">0</span></p>
+            <button id="restartBtn" class="btn">Main Lagi</button>
+        </div>
+    </div>
+
+    <script>
+        // Elemen DOM
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const scoreElement = document.getElementById('score');
+        const livesElement = document.getElementById('lives');
+        const levelElement = document.getElementById('level');
+        const timerElement = document.getElementById('timer');
+        const finalScoreElement = document.getElementById('finalScore');
+
+        // Variabel game
+        let gameActive = false;
+        let score = 0;
+        let lives = 3;
+        let level = 1;
+        let timeLeft = 60;
+        let gameTimer;
+        let player;
+        let obstacles = [];
+        let coins = [];
+        let powerUps = [];
+        let particles = [];
+        let keys = {};
+        let lastSpawnTime = 0;
+        let spawnInterval = 1000;
+        let playerSpeed = 5;
+        let isShieldActive = false;
+        let shieldTimer = 0;
+        let isSpeedActive = false;
+        let speedTimer = 0;
+
+        // Kelas Player
+        class Player {
+            constructor() {
+                this.width = 40;
+                this.height = 60;
+                this.x = canvas.width / 2 - this.width / 2;
+                this.y = canvas.height - this.height - 20;
+                this.color = '#4169E1';
+                this.speed = playerSpeed;
+            }
+            
+            draw() {
+                // Badan pemain
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                // Kepala pemain
+                ctx.fillStyle = '#FFB6C1';
+                ctx.fillRect(this.x + 5, this.y - 15, this.width - 10, 15);
+                
+                // Perisai jika aktif
+                if (isShieldActive) {
+                    ctx.strokeStyle = '#1E90FF';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width/2, this.y + this.height/2, this.width, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+            
+            update() {
+                // Gerakan kiri
+                if (keys['ArrowLeft'] || keys['KeyA']) {
+                    this.x -= this.speed;
+                }
+                
+                // Gerakan kanan
+                if (keys['ArrowRight'] || keys['KeyD']) {
+                    this.x += this.speed;
+                }
+                
+                // Batasan layar
+                if (this.x < 0) this.x = 0;
+                if (this.x + this.width > canvas.width) this.x = canvas.width - this.width;
+            }
+        }
+
+        // Kelas Obstacle
+        class Obstacle {
+            constructor() {
+                this.width = Math.random() * 50 + 30;
+                this.height = 20;
+                this.x = Math.random() * (canvas.width - this.width);
+                this.y = -this.height;
+                this.speed = Math.random() * 3 + 2 + level;
+                this.color = '#FF4500';
+            }
+            
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                // Detail obstacle
+                ctx.fillStyle = '#8B0000';
+                ctx.fillRect(this.x + 5, this.y + 5, this.width - 10, this.height - 10);
+            }
+            
+            update() {
+                this.y += this.speed;
+                return this.y > canvas.height;
+            }
+        }
+
+        // Kelas Coin
+        class Coin {
+            constructor() {
+                this.width = 20;
+                this.height = 20;
+                this.x = Math.random() * (canvas.width - this.width);
+                this.y = -this.height;
+                this.speed = Math.random() * 2 + 1;
+                this.value = 10;
+            }
+            
+            draw() {
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(this.x + this.width/2, this.y + this.height/2, this.width/2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Highlight coin
+                ctx.fillStyle = '#FFF';
+                ctx.beginPath();
+                ctx.arc(this.x + this.width/2 - 4, this.y + this.height/2 - 4, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            update() {
+                this.y += this.speed;
+                return this.y > canvas.height;
+            }
+        }
+
+        // Kelas PowerUp
+        class PowerUp {
+            constructor(type) {
+                this.width = 30;
+                this.height = 30;
+                this.x = Math.random() * (canvas.width - this.width);
+                this.y = -this.height;
+                this.speed = Math.random() * 2 + 1;
+                this.type = type; // 'shield' atau 'speed'
+            }
+            
+            draw() {
+                if (this.type === 'shield') {
+                    ctx.fillStyle = '#1E90FF';
+                } else {
+                    ctx.fillStyle = '#32CD32';
+                }
+                
+                ctx.beginPath();
+                ctx.arc(this.x + this.width/2, this.y + this.height/2, this.width/2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Simbol power-up
+                ctx.fillStyle = '#FFF';
+                ctx.font = '16px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                if (this.type === 'shield') {
+                    ctx.fillText('S', this.x + this.width/2, this.y + this.height/2);
+                } else {
+                    ctx.fillText('F', this.x + this.width/2, this.y + this.height/2);
+                }
+            }
+            
+            update() {
+                this.y += this.speed;
+                return this.y > canvas.height;
+            }
+        }
+
+        // Kelas Particle
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 5 + 2;
+                this.speedX = Math.random() * 6 - 3;
+                this.speedY = Math.random() * 6 - 3;
+                this.color = color;
+                this.life = 30;
+            }
+            
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life--;
+                return this.life <= 0;
+            }
+            
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.life / 30;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // Deteksi tabrakan
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        // Buat partikel efek
+        function createParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        // Update timer
+        function updateTimer() {
+            timeLeft--;
+            timerElement.textContent = timeLeft;
+            
+            if (timeLeft <= 0) {
+                endGame();
+            }
+        }
+
+        // Naik level
+        function levelUp() {
+            level++;
+            levelElement.textContent = level;
+            timeLeft = 60;
+            timerElement.textContent = timeLeft;
+            
+            // Tingkatkan kesulitan
+            spawnInterval = Math.max(200, spawnInterval - 50);
+            playerSpeed = Math.min(8, playerSpeed + 0.5);
+            player.speed = playerSpeed;
+            
+            // Efek visual level up
+            createParticles(canvas.width/2, canvas.height/2, '#FFD700', 50);
+        }
+
+        // Mulai game
+        function startGame() {
+            gameActive = true;
+            startScreen.style.display = 'none';
+            score = 0;
+            lives = 3;
+            level = 1;
+            timeLeft = 60;
+            playerSpeed = 5;
+            
+            scoreElement.textContent = score;
+            livesElement.textContent = lives;
+            levelElement.textContent = level;
+            timerElement.textContent = timeLeft;
+            
+            player = new Player();
+            obstacles = [];
+            coins = [];
+            powerUps = [];
+            particles = [];
+            
+            // Reset timer game
+            clearInterval(gameTimer);
+            gameTimer = setInterval(updateTimer, 1000);
+            
+            // Mulai game loop
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Akhiri game
+        function endGame() {
+            gameActive = false;
+            clearInterval(gameTimer);
+            finalScoreElement.textContent = score;
+            gameOverScreen.style.display = 'flex';
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (!gameActive) return;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Update dan gambar pemain
+            player.update();
+            player.draw();
+            
+            // Spawn objek
+            const currentTime = Date.now();
+            if (currentTime - lastSpawnTime > spawnInterval) {
+                // Spawn obstacle
+                if (Math.random() < 0.7) {
+                    obstacles.push(new Obstacle());
+                }
+                
+                // Spawn coin
+                if (Math.random() < 0.5) {
+                    coins.push(new Coin());
+                }
+                
+                // Spawn power-up (jarang)
+                if (Math.random() < 0.05) {
+                    const type = Math.random() < 0.5 ? 'shield' : 'speed';
+                    powerUps.push(new PowerUp(type));
+                }
+                
+                lastSpawnTime = currentTime;
+            }
+            
+            // Update dan gambar obstacles
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obstacle = obstacles[i];
+                if (obstacle.update()) {
+                    obstacles.splice(i, 1);
+                } else {
+                    obstacle.draw();
+                    
+                    // Cek tabrakan dengan pemain
+                    if (checkCollision(player, obstacle)) {
+                        if (isShieldActive) {
+                            // Hancurkan obstacle jika shield aktif
+                            createParticles(obstacle.x + obstacle.width/2, obstacle.y + obstacle.height/2, '#1E90FF', 10);
+                            obstacles.splice(i, 1);
+                            score += 5;
+                            scoreElement.textContent = score;
+                        } else {
+                            // Kurangi nyawa
+                            lives--;
+                            livesElement.textContent = lives;
+                            createParticles(player.x + player.width/2, player.y + player.height/2, '#FF4500', 20);
+                            
+                            if (lives <= 0) {
+                                endGame();
+                                return;
+                            }
+                            
+                            // Hapus obstacle setelah tabrakan
+                            obstacles.splice(i, 1);
+                        }
+                    }
+                }
+            }
+            
+            // Update dan gambar coins
+            for (let i = coins.length - 1; i >= 0; i--) {
+                const coin = coins[i];
+                if (coin.update()) {
+                    coins.splice(i, 1);
+                } else {
+                    coin.draw();
+                    
+                    // Cek tabrakan dengan pemain
+                    if (checkCollision(player, coin)) {
+                        score += coin.value;
+                        scoreElement.textContent = score;
+                        createParticles(coin.x + coin.width/2, coin.y + coin.height/2, '#FFD700', 10);
+                        coins.splice(i, 1);
+                        
+                        // Naik level setiap 100 poin
+                        if (score >= level * 100) {
+                            levelUp();
+                        }
+                    }
+                }
+            }
+            
+            // Update dan gambar power-ups
+            for (let i = powerUps.length - 1; i >= 0; i--) {
+                const powerUp = powerUps[i];
+                if (powerUp.update()) {
+                    powerUps.splice(i, 1);
+                } else {
+                    powerUp.draw();
+                    
+                    // Cek tabrakan dengan pemain
+                    if (checkCollision(player, powerUp)) {
+                        if (powerUp.type === 'shield') {
+                            isShieldActive = true;
+                            shieldTimer = 300; // 5 detik pada 60 FPS
+                            createParticles(player.x + player.width/2, player.y + player.height/2, '#1E90FF', 30);
+                        } else {
+                            isSpeedActive = true;
+                            speedTimer = 300; // 5 detik pada 60 FPS
+                            player.speed = playerSpeed * 1.5;
+                            createParticles(player.x + player.width/2, player.y + player.height/2, '#32CD32', 30);
+                        }
+                        powerUps.splice(i, 1);
+                    }
+                }
+            }
+            
+            // Update power-up timers
+            if (isShieldActive) {
+                shieldTimer--;
+                if (shieldTimer <= 0) {
+                    isShieldActive = false;
+                }
+            }
+            
+            if (isSpeedActive) {
+                speedTimer--;
+                if (speedTimer <= 0) {
+                    isSpeedActive = false;
+                    player.speed = playerSpeed;
+                }
+            }
+            
+            // Update dan gambar particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const particle = particles[i];
+                if (particle.update()) {
+                    particles.splice(i, 1);
+                } else {
+                    particle.draw();
+                }
+            }
+            
+            // Gambar efek khusus
+            if (isShieldActive) {
+                ctx.strokeStyle = '#1E90FF';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.arc(player.x + player.width/2, player.y + player.height/2, player.width + 10, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            
+            if (isSpeedActive) {
+                ctx.strokeStyle = '#32CD32';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.arc(player.x + player.width/2, player.y + player.height/2, player.width + 5, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            
+            // Lanjutkan game loop
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+    </script>
+</body>
+</html>
